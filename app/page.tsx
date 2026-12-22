@@ -31,9 +31,6 @@ export default async function RootPage() {
         <h1 className="font-serif text-5xl">
           noo<span className="text-cyan-600">dle</span>
         </h1>
-        {/* <p className="m-0 pb-6 text-sm minor-text-theme-colors">
-          tools for<span className="text-cyan-600"> bands</span>
-        </p> */}
 
         <p className="max-w-sm text-sm text-fg-muted">
           Tools for musicians to to share, practice, and plan.

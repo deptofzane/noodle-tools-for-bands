@@ -9,6 +9,7 @@
  * "remove"). Everything here is browser-only; call from client components.
  */
 
+import { canonicalAudioKey } from '@/lib/audio-cache-key';
 import { practiceSongsApi } from '@/lib/routes';
 
 const DB_NAME = 'noodle-offline';
@@ -29,6 +30,11 @@ function contentCacheForUrl(url: string): string | null {
   if (/\/files\/sheet_music/.test(url)) return SHEET_CACHE;
   if (/\/files\/audio/.test(url)) return AUDIO_CACHE;
   return null;
+}
+
+/** The key the service worker stores a content URL under (see app/sw.ts). */
+function cacheKeyForUrl(url: string): string {
+  return contentCacheForUrl(url) === AUDIO_CACHE ? canonicalAudioKey(url) : url;
 }
 
 /**
@@ -349,19 +355,25 @@ export async function removeSetlistOffline(input: {
     // best-effort
   }
 
-  // Content bytes: delete only URLs no remaining setlist references.
+  // Content bytes: delete only entries no remaining setlist references.
+  // Compared and deleted by cache key, not raw URL: the worker files audio
+  // under `canonicalAudioKey` (no `?name=`), so deleting the recorded URL
+  // would match nothing and leave the bytes behind.
   const mine = record?.urls;
   if (!mine?.length) return;
   const stillReferenced = new Set(
-    all.filter((r) => r.setlistId !== setlistId).flatMap((r) => r.urls ?? []),
+    all
+      .filter((r) => r.setlistId !== setlistId)
+      .flatMap((r) => (r.urls ?? []).map(cacheKeyForUrl)),
   );
   const byCache = new Map<string, string[]>();
   for (const url of mine) {
-    if (stillReferenced.has(url)) continue;
+    const key = cacheKeyForUrl(url);
+    if (stillReferenced.has(key)) continue;
     const cacheName = contentCacheForUrl(url);
     if (!cacheName) continue;
     const list = byCache.get(cacheName) ?? [];
-    list.push(url);
+    list.push(key);
     byCache.set(cacheName, list);
   }
   await Promise.all(

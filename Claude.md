@@ -21,7 +21,7 @@ Noodle: a band collaboration PWA (songs/audio, threaded timestamped notes, setli
 - **Data layer:** `lib/db/schema.ts` (all tables/enums), one module per domain in `lib/db/`. Client fetch errors go through `lib/api.ts` (`ensureOk`/`errorMessage`).
 - **Real-time:** mutations `pg_notify` inside their transaction; one process-wide LISTEN connection (`lib/db/notify.ts`) fans out to SSE routes. Requires a long-lived Node server, not serverless.
 - **Files:** audio/sheet music imported (Drive Picker, Dropbox, upload) into object storage (`lib/storage/s3.ts`); Postgres stores metadata + keys (`song_files`). Served via a Range-proxying route after a membership check. Object deletes are best-effort after DB cascades; `pnpm r2:sweep` reclaims orphans.
-- **Offline/PWA:** Serwist compiles `app/sw.ts`. Practice/Live use query params (`lib/routes.ts`: `/practice?setlist=…`) so one precached shell serves every setlist; setlist data lives in IndexedDB.
+- **Offline/PWA:** Serwist compiles `app/sw.ts`. Practice/Live use query params (`lib/routes.ts`: `/practice?setlist=…`) so one precached shell serves every setlist; download data lives in IndexedDB, while the setlist data is in Cache Storage.
 - **Sentry** via `instrumentation*.ts` and `sentry.*.config.ts`; cron jobs under `app/api/cron/`.
 
 ## Known traps (details in docs/session-notes.md)
