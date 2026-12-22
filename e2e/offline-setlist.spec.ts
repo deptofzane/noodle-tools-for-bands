@@ -94,6 +94,32 @@ test('a downloaded setlist opens Practice with no network', async ({
 });
 
 /**
+ * Removing a downloaded setlist frees its audio.
+ *
+ * The worker files audio under a canonical key (version only, no `?name=`),
+ * while the download record keeps the full URL it fetched. Deleting by that
+ * URL matched nothing, so "Remove offline copy" left every track on the
+ * device until it expired.
+ */
+test('removing an offline copy evicts its cached audio', async ({ page }) => {
+  const { bandId, setlistId } = readSeed();
+  const audioKeys = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('noodle-audio-v2');
+      return (await cache.keys()).map((r) => r.url);
+    });
+
+  await page.goto(`/bands/${bandId}/setlists/${setlistId}`);
+  await downloadSetlist(page, { audio: true });
+  expect(await audioKeys()).not.toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Setlist actions' }).click();
+  await page.getByRole('menuitem', { name: 'Remove offline copy' }).click();
+  await expect(page.getByText('✓ Offline')).toHaveCount(0);
+  await expect.poll(audioKeys).toHaveLength(0);
+});
+
+/**
  * A downloaded copy that has fallen behind says so — and only about the parts
  * that were downloaded.
  *

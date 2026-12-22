@@ -16,7 +16,10 @@ import {
  * The desktop layout offers a button, the phone layout a kebab; the suite runs
  * phone-shaped, but handling both keeps this usable if that changes.
  */
-export async function downloadSetlist(page: Page): Promise<void> {
+export async function downloadSetlist(
+  page: Page,
+  { audio = false }: { audio?: boolean } = {},
+): Promise<void> {
   await page.waitForFunction(
     () => navigator.serviceWorker?.controller != null,
     undefined,
@@ -30,6 +33,7 @@ export async function downloadSetlist(page: Page): Promise<void> {
   } else {
     await page.getByRole('button', { name: /^Download$/ }).click();
   }
+  if (audio) await page.getByRole('checkbox', { name: /^Audio/ }).check();
   await page.getByRole('button', { name: 'Download', exact: true }).click();
   await expect(page.getByText('✓ Offline')).toBeVisible({ timeout: 120_000 });
 }
