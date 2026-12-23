@@ -136,6 +136,11 @@ jobs:
       # Inlined into the client bundle at build time. A placeholder keeps the
       # "isn't set" warning out of the UI under test; no Picker call is made.
       NEXT_PUBLIC_GOOGLE_API_KEY: e2e-placeholder
+      # Without a key the push toggle reports "unsupported" and offers nothing
+      # to test. e2e/push-toggle.spec.ts stubs the browser's PushManager, so
+      # this is never sent anywhere, and with no private key the server never
+      # sends a push.
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: e2e-placeholder
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

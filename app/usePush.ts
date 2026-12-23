@@ -86,6 +86,7 @@ export function usePush(): {
 
   const enable = async () => {
     setStatus('working');
+    let sub: PushSubscription | null = null;
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
@@ -93,7 +94,7 @@ export function usePush(): {
         return;
       }
       const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({
+      sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
       });
@@ -106,6 +107,10 @@ export function usePush(): {
       setStatus('on');
       showToast('Notifications enabled on this device.', 'success');
     } catch (e) {
+      // A browser subscription the server never stored would read as "on" at
+      // the next load (status comes from `getSubscription`) while this device
+      // gets nothing. Drop it so the toggle stays honest.
+      await sub?.unsubscribe().catch(() => {});
       setStatus('off');
       showToast(e instanceof Error ? e.message : String(e));
     }
