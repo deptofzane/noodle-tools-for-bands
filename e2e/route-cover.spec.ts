@@ -24,21 +24,41 @@ test('a slow navigation swaps the page for a spinner until it lands', async ({
   await expect(cover(page)).toHaveCount(0);
 });
 
-test('a fast navigation never shows it', async ({ page }) => {
+/**
+ * The promise is "nothing for the first 150ms" (the delay in globals.css), not
+ * "navigations are fast": on a slow CI runner the page can take longer than
+ * that to land, and the cover then rightly starts to fade in. So this times
+ * the cover's first visible frame against the click.
+ */
+test('a navigation shows no cover for its first 150ms', async ({ page }) => {
   await page.goto(`/notes/${seed.songId}/practice`);
-  let shown = false;
-  await page.exposeFunction('coverShown', () => (shown = true));
   await page.evaluate(() => {
-    new MutationObserver(() => {
+    const w = window as unknown as { clickAt?: number; coverAt?: number };
+    document.addEventListener(
+      'click',
+      () => (w.clickAt ??= performance.now()),
+      true,
+    );
+    const tick = () => {
       const el = document.querySelector('.route-cover');
-      if (el && getComputedStyle(el).opacity !== '0') {
-        (window as unknown as { coverShown: () => void }).coverShown();
-      }
-    }).observe(document.body, { childList: true, subtree: true });
+      if (w.coverAt === undefined && el && getComputedStyle(el).opacity !== '0')
+        w.coverAt = performance.now();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
   await page.getByRole('link', { name: 'Live', exact: true }).click();
   await expect(page).toHaveURL(/\/live/);
-  expect(shown).toBe(false);
+
+  const { clickAt, coverAt } = await page.evaluate(() => {
+    const w = window as unknown as { clickAt?: number; coverAt?: number };
+    return { clickAt: w.clickAt, coverAt: w.coverAt };
+  });
+  // Still the same document: a full reload would make this pass vacuously.
+  expect(clickAt).toBeDefined();
+  if (coverAt !== undefined) {
+    expect(coverAt - clickAt!).toBeGreaterThanOrEqual(150);
+  }
 });
 
 test('a tap dismisses a cover that has outstayed its navigation', async ({

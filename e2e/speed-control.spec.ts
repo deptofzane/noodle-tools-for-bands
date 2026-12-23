@@ -5,6 +5,14 @@ const seed = readSeed();
 const field = (p: Page) =>
   p.getByRole('spinbutton', { name: /Playback speed/ });
 
+// Keep the player loading. Left alone, the seeded dummy bytes fail to decode,
+// and the desktop rail swaps its controls for "Playback error" — so any
+// measurement raced that error. A request that never answers can't fail.
+// Routed on the context so the service worker's fetch is caught too.
+test.beforeEach(async ({ context }) => {
+  await context.route(/\/files\/audio/, () => new Promise(() => {}));
+});
+
 /**
  * The speed field lives in the player's collapsible options panel, which
  * starts closed on a fresh context.
@@ -12,7 +20,7 @@ const field = (p: Page) =>
  * What's asserted here is the shape of the control — a number field with the
  * right bounds, starting at 100. The clamping behind it can't be driven from
  * a browser here: the field is disabled until the audio is ready, and the
- * seeded fixture is dummy bytes that never load. That logic is pure and lives
+ * audio request is held (above) so it never is. That logic is pure and lives
  * in `lib/playback-speed.ts`, tested directly in scripts/tests.
  */
 async function openPractice(p: Page) {
