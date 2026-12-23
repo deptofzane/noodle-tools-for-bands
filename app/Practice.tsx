@@ -293,7 +293,7 @@ export function Practice({
       {/* Full width, above both columns: the rail is far too narrow for a
           title flanked by two buttons. Not sticky — it scrolls away with the
           page, leaving the player pinned on its own. */}
-      <div className="flex items-center justify-between gap-2 px-2">
+      <div className="flex items-center justify-between gap-2 px-2 min-h-[4rem]">
         <button
           type="button"
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
@@ -324,8 +324,7 @@ export function Practice({
                 />
               </span>
               <span className="minor-text-theme-colors">
-                {' '}
-                - {current + 1}/{total}
+                {current + 1}/{total}
               </span>
             </span>
           </SetlistNav>
